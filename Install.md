@@ -35,70 +35,70 @@ Say no to that:
 `mkdir /var/log/php && chown www-data /var/log/php && nano /etc/php5/apache2/php.ini`
 
 > ```
-date.timezone="Europe/Paris"
-error_log = /var/log/php/php_errors.log
-```
+> date.timezone="Europe/Paris"
+> error_log = /var/log/php/php_errors.log
+> ```
 
 `nano /etc/logrotate.d/php`
 
 > ```
-/var/log/php/php_errors.log {
-  weekly
-  missingok
-  rotate 4
-  notifempty
-  create
-}
-```
+> /var/log/php/php_errors.log {
+>   weekly
+>   missingok
+>   rotate 4
+>   notifempty
+>   create
+> }
+> ```
 
 `nano /etc/php5/conf.d/mbstring.ini`
 
 > ```
-[mbstring]
-mbstring.language = English
-mbstring.internal_encoding = UTF-8
-mbstring.encoding_translation = On
-mbstring.http_input = UTF-8,SJIS,EUC-JP
-mbstring.http_output = UTF-8
-mbstring.detect_order = UTF-8,ASCII,JIS,SJIS,EUC-JP
-mbstring.substitute_character = none
-mbstring.func_overload = 0
-```
+> [mbstring]
+> mbstring.language = English
+> mbstring.internal_encoding = UTF-8
+> mbstring.encoding_translation = On
+> mbstring.http_input = UTF-8,SJIS,EUC-JP
+> mbstring.http_output = UTF-8
+> mbstring.detect_order = UTF-8,ASCII,JIS,SJIS,EUC-JP
+> mbstring.substitute_character = none
+> mbstring.func_overload = 0
+> ```
 
 `nano /etc/apache2/conf.d/security`
 
 > ```
-ServerSignature Off
-ServerTokens Prod
-```
+> ServerSignature Off
+> ServerTokens Prod
+> ```
 
 `nano /etc/apache2/conf.d/disable-dir-browsing`
 
 > ```
-Options Includes FollowSymLinks MultiViews
-```
+> Options Includes FollowSymLinks MultiViews
+> ```
 
 `apt-get install -y php-apc && nano /etc/php5/conf.d/20-apc.ini`
 
 > ```
-extension=apc.so
-apc.enabled=1
-apc.shm_size=128M
-apc.ttl=3600
-apc.user_ttl=7200
-apc.gc_ttl=3600
-apc.max_file_size=1M
-```
+> extension=apc.so
+> apc.enabled=1
+> apc.shm_size=128M
+> apc.ttl=3600
+> apc.user_ttl=7200
+> apc.gc_ttl=3600
+> apc.max_file_size=1M
+> ```
 
 `apt-get install -y libapache2-mod-fastcgi php5-fpm && a2enmod actions fastcgi alias`
 
 `nano /etc/php5/fpm/php.ini`
 
 > ```
-cgi.fix_pathinfo=0
-date.timezone="Europe/Paris"
-error_log = /var/log/php/php_errors.log
-```
+> cgi.fix_pathinfo=0
+> date.timezone="Europe/Paris"
+> error_log = /var/log/php/php_errors.log
+> ```
 
 `service apache2 restart && service php5-fpm reload`
 
@@ -107,9 +107,9 @@ error_log = /var/log/php/php_errors.log
 `apt-get install -y pure-ftpd-common pure-ftpd-mysql quota quotatool && nano /etc/default/pure-ftpd-common`
 
 > ```
-STANDALONE_OR_INETD=standalone
-VIRTUALCHROOT=true
-```
+> STANDALONE_OR_INETD=standalone
+> VIRTUALCHROOT=true
+> ```
 
 `echo 1 > /etc/pure-ftpd/conf/TLS`
 
@@ -120,8 +120,8 @@ VIRTUALCHROOT=true
 `nano /etc/fstab`
 
 > ```
-errors=remount-ro,relatime,usrjquota=quota.user,grpjquota=quota.group,jqfmt=vfsv0
-```
+> errors=remount-ro,relatime,usrjquota=quota.user,grpjquota=quota.group,jqfmt=vfsv0
+> ```
 
 `mount -o remount / && quotacheck -avugm && quotaon -avug`
 
@@ -136,28 +136,28 @@ errors=remount-ro,relatime,usrjquota=quota.user,grpjquota=quota.group,jqfmt=vfsv
 `apt-get --purge remove -y exim4 exim4-base exim4-config exim4-daemon-light && apt-get install -y postfix postfix-mysql postfix-doc procmail`
 
 > ```
-Internet site
-example.com
-```
+> Internet site
+> example.com
+> ```
 
 `nano /etc/postfix/master.cf`
 
 > ```
-[...]
-submission inet n - - - - smtpd
- -o syslog_name=postfix/submission
- -o smtpd_tls_security_level=encrypt
- -o smtpd_sasl_auth_enable=yes
- -o smtpd_client_restrictions=permit_sasl_authenticated,reject
-# -o milter_macro_daemon_name=ORIGINATING
-smtps inet n - - - - smtpd
- -o syslog_name=postfix/smtps
- -o smtpd_tls_wrappermode=yes
- -o smtpd_sasl_auth_enable=yes
- -o smtpd_client_restrictions=permit_sasl_authenticated,reject
-# -o milter_macro_daemon_name=ORIGINATING
-[...]
-```
+> [...]
+> submission inet n - - - - smtpd
+>  -o syslog_name=postfix/submission
+>  -o smtpd_tls_security_level=encrypt
+>  -o smtpd_sasl_auth_enable=yes
+>  -o smtpd_client_restrictions=permit_sasl_authenticated,reject
+> # -o milter_macro_daemon_name=ORIGINATING
+> smtps inet n - - - - smtpd
+>  -o syslog_name=postfix/smtps
+>  -o smtpd_tls_wrappermode=yes
+>  -o smtpd_sasl_auth_enable=yes
+>  -o smtpd_client_restrictions=permit_sasl_authenticated,reject
+> # -o milter_macro_daemon_name=ORIGINATING
+> [...]
+> ```
 
 `service postfix restart`
 
@@ -166,8 +166,8 @@ smtps inet n - - - - smtpd
 `apt-get install -y dovecot-common dovecot-pop3d dovecot-sieve postfix-mysql dovecot-imapd dovecot-pop3d libsasl2-modules sasl2-bin && nano /etc/default/saslauthd`
 
 > ```
-START=yes
-```
+> START=yes
+> ```
 
 `service dovecot restart`
 
@@ -180,56 +180,56 @@ START=yes
 `nano /etc/jailkit/jk_init.ini`
 
 > ```
-[logbasics]
-comment = timezone information
-regularfiles = /etc/localtime, /usr/share/zoneinfo
-need_logsocket = 1
-
-[git]
-comment = Fast Version Control System
-paths = /usr/bin/git*, /usr/lib/git-core, /usr/share/git-core, /usr/bin/basename, /bin/uname
-includesections = editors,perl
-
-[php]
-comment = the php interpreter
-paths = /usr/bin/php, /usr/bin/php5, /usr/share/php, /etc/php5/, /etc/snmp, /usr/share/mibs, /usr/share/snmp, /usr/lib/php5/, /usr/bin/env
-includesections = extendedshell
-
-[mysql-client]
-comment = mysql client
-paths = /usr/bin/mysql
-
-[composer]
-comment = Dependency Manager for PHP
-paths = /usr/local/bin/composer, /usr/share/composer
-includesections = php 
-
-[wp-cli]
-comment = WordPress CLI tool
-paths = /usr/local/bin/wp, /usr/share/wp
-includesections = php
-```
+> [logbasics]
+> comment = timezone information
+> regularfiles = /etc/localtime, /usr/share/zoneinfo
+> need_logsocket = 1
+> 
+> [git]
+> comment = Fast Version Control System
+> paths = /usr/bin/git*, /usr/lib/git-core, /usr/share/git-core, /usr/bin/basename, /bin/uname
+> includesections = editors,perl
+> 
+> [php]
+> comment = the php interpreter
+> paths = /usr/bin/php, /usr/bin/php5, /usr/share/php, /etc/php5/, /etc/snmp, /usr/share/mibs, /usr/share/snmp, /usr/lib/php5/, > /usr/bin/env
+> includesections = extendedshell
+> 
+> [mysql-client]
+> comment = mysql client
+> paths = /usr/bin/mysql
+> 
+> [composer]
+> comment = Dependency Manager for PHP
+> paths = /usr/local/bin/composer, /usr/share/composer
+> includesections = php 
+> 
+> [wp-cli]
+> comment = WordPress CLI tool
+> paths = /usr/local/bin/wp, /usr/share/wp
+> includesections = php
+> ```
 
 #### rkhunter
 
 `apt-get install -y rkhunter && nano /etc/default/rkhunter`
 
 > ```
-[…]
-REPORT_EMAIL="admin@mail.com" 
-CRON_DAILY_RUN="yes"
-CRON_DB_UPDATE="yes"
-APT_AUTOGEN="yes"
-```
+> […]
+> REPORT_EMAIL="admin@mail.com" 
+> CRON_DAILY_RUN="yes"
+> CRON_DB_UPDATE="yes"
+> APT_AUTOGEN="yes"
+> ```
 
 `nano /etc/rkhunter.conf`
 
 > ```
-PKGMGR=DPKG
-ALLOWHIDDENDIR="/dev/.udev"
-ALLOWHIDDENDIR="/dev/.static"
-ALLOWDEVFILE="/dev/.udev/rules.d/root.rules"
-```
+> PKGMGR=DPKG
+> ALLOWHIDDENDIR="/dev/.udev"
+> ALLOWHIDDENDIR="/dev/.static"
+> ALLOWDEVFILE="/dev/.udev/rules.d/root.rules"
+> ```
 
 #### ClamAV
 
@@ -240,61 +240,61 @@ ALLOWDEVFILE="/dev/.udev/rules.d/root.rules"
 `apt-get install -y amavisd-new clamav clamav-daemon spamassassin gzip bzip2 unzip unrar cpio rpm nomarch cabextract arj arc zoo lzop pax && addgroup clamav amavis && nano /etc/amavis/conf.d/01-debian`
 
 > ```
-$unfreeze = [‘unfreeze’, ‘freeze -d’, ‘melt’, ‘fcat’]; #disabled (non-free, no security support)
-#$unfreeze = undef;
-$unrar     = [‘rar’, ‘unrar’]; #disabled (non-free, no security support)
-#$unrar = undef;
-$lha = ‘lha'; #disabled (non-free, no security support)
-#$lha = undef;
-```
+> $unfreeze = [‘unfreeze’, ‘freeze -d’, ‘melt’, ‘fcat’]; #disabled (non-free, no security support)
+> #$unfreeze = undef;
+> $unrar     = [‘rar’, ‘unrar’]; #disabled (non-free, no security support)
+> #$unrar = undef;
+> $lha = ‘lha'; #disabled (non-free, no security support)
+> #$lha = undef;
+> ```
 
 `nano /etc/amavis/conf.d/15-content_filter_mode`
 
 > ```
-@bypass_virus_checks_maps = (
- \%bypass_virus_checks, \@bypass_virus_checks_acl, \$bypass_virus_checks_re);
-@bypass_spam_checks_maps = (
- \%bypass_spam_checks, \@bypass_spam_checks_acl, \$bypass_spam_checks_re);
-```
+> @bypass_virus_checks_maps = (
+>  \%bypass_virus_checks, \@bypass_virus_checks_acl, \$bypass_virus_checks_re);
+> @bypass_spam_checks_maps = (
+>  \%bypass_spam_checks, \@bypass_spam_checks_acl, \$bypass_spam_checks_re);
+> ```
 
 `nano /etc/postfix/main.cf`
 
 Add
 
 > ```
-content_filter = smtp-amavis:[127.0.0.1]:10024
-```
+> content_filter = smtp-amavis:[127.0.0.1]:10024
+> ```
 
 `nano /etc/postfix/master.cf`
 
 > ```
-smtp-amavis unix - - y - 2 smtp
-  -o smtp_data_done_timeout=1200
-  -o disable_dns_lookups=yes
-127.0.0.1:10025 inet n - y - - smtpd
-  -o content_filter=
-  -o local_recipient_maps=
-  -o relay_recipient_maps=
-  -o smtpd_restriction_classes=
-  -o smtpd_client_restrictions=
-  -o smtpd_helo_restrictions=
-  -o smtpd_sender_restrictions=
-  -o smtpd_recipient_restrictions=permit_mynetworks,reject
-  -o mynetworks=127.0.0.0/8
-  -o strict_rfc821_envelopes=yes
-```
+> smtp-amavis unix - - y - 2 smtp
+>   -o smtp_data_done_timeout=1200
+>   -o disable_dns_lookups=yes
+> 127.0.0.1:10025 inet n - y - - smtpd
+>   -o content_filter=
+>   -o local_recipient_maps=
+>   -o relay_recipient_maps=
+>   -o smtpd_restriction_classes=
+>   -o smtpd_client_restrictions=
+>   -o smtpd_helo_restrictions=
+>   -o smtpd_sender_restrictions=
+>   -o smtpd_recipient_restrictions=permit_mynetworks,reject
+>   -o mynetworks=127.0.0.0/8
+>   -o strict_rfc821_envelopes=yes
+> ```
 
 `nano /etc/amavis/conf.d/05-domain_id`
 
 > ```
-@local_domains_maps = ( [ '.domain1.com', '.domain2.com', '.domain3.com' ] );
-```
+> @local_domains_maps = ( [ '.domain1.com', '.domain2.com', '.domain3.com' ] );
+> ```
 
 `nano /etc/default/spamassassin`
 
 > ```
-ENABLED = 1
-```
+> ENABLED = 1
+> ```
 
 `service postfix restart && service spamassassin restart && service clamav-daemon restart && service amavis restart`
 
@@ -425,16 +425,16 @@ EOF
 `apt-get install -y monit && nano /etc/monit/monitrc`
 
 > ```
-include /etc/monit/plugins-enabled/*
-set mailserver localhost
-set mail-format { from: monit@example.com }
-set alert admin@example.com
-
-set httpd port 2812 and
-use address localhost
-allow localhost
-allow monituser:AStrongPasswordHere
-```
+> include /etc/monit/plugins-enabled/*
+> set mailserver localhost
+> set mail-format { from: monit@example.com }
+> set alert admin@example.com
+> 
+> set httpd port 2812 and
+> use address localhost
+> allow localhost
+> allow monituser:AStrongPasswordHere
+> ```
 
 ```
 cat >> /etc/monit/conf.d/amavis.conf << EOF
@@ -678,7 +678,7 @@ su theuser
 `sudo nano /etc/ssh/sshd_config`
 
 > ```
-PermitRootLogin no
-```
+> PermitRootLogin no
+> ```
 
 `sudo service ssh restart`
