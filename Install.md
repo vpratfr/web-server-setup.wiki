@@ -113,7 +113,7 @@ VIRTUALCHROOT=true
 
 `echo 1 > /etc/pure-ftpd/conf/TLS`
 
-`mkdir -p /etc/ssl/private/ && openssl req -x509 -nodes -days 7300 -newkey rsa:2048 -keyout /etc/ssl/private/pure-ftpd.pem -out /etc/ssl/private/pure-ftpd.pem
+`mkdir -p /etc/ssl/private/ && openssl req -x509 -nodes -days 7300 -newkey rsa:2048 -keyout /etc/ssl/private/pure-ftpd.pem -out /etc/ssl/private/pure-ftpd.pem`
 
 `chmod 600 /etc/ssl/private/pure-ftpd.pem && service pure-ftpd-mysql restart`
 
