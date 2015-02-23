@@ -137,7 +137,7 @@ Say no to that:
 
 > ```
 > Internet site
-> example.com
+> marvinlabs.com
 > ```
 
 `nano /etc/postfix/master.cf`
@@ -420,6 +420,92 @@ ignoreregex =
 EOF
 ```
 
+#### Munin
+
+`apt-get install -y munin munin-node munin-plugins-extra`
+
+```
+cd /etc/munin/plugins
+ln -s /usr/share/munin/plugins/mysql_ mysql_
+ln -s /usr/share/munin/plugins/mysql_bytes mysql_bytes
+ln -s /usr/share/munin/plugins/mysql_innodb mysql_innodb
+ln -s /usr/share/munin/plugins/mysql_isam_space_ mysql_isam_space_
+ln -s /usr/share/munin/plugins/mysql_queries mysql_queries
+ln -s /usr/share/munin/plugins/mysql_slowqueries mysql_slowqueries
+ln -s /usr/share/munin/plugins/mysql_threads mysql_threads
+```
+
+`nano /etc/munin/munin.conf`
+
+> ```
+> dbdir   /var/lib/munin
+> htmldir /var/cache/munin/www
+> logdir  /var/log/munin
+> rundir  /var/run/munin
+> ```
+
+`nano /etc/munin/munin-node.conf`
+
+> ```
+> # host *
+> host 127.0.0.1
+> ```
+
+
+`htpasswd -c /etc/munin/munin-htpasswd muninuser`
+
+```
+cat >> /etc/apache2/sites-available/munin.marvinlabs.com.vhost << EOF
+<VirtualHost *:80>
+        ServerName munin.marvinlabs.com
+		DocumentRoot /var/cache/munin/www
+
+        # HTTPS redirect
+        RewriteEngine   on
+        RewriteCond     %{HTTPS} !=on
+        RewriteRule     ^(.*)$ https://%{SERVER_NAME}$1 [L,R=301]
+</VirtualHost>
+
+<VirtualHost *:443>
+        ServerName munin.marvinlabs.com
+		DocumentRoot /var/cache/munin/www
+    
+		<Location />
+			Order deny,allow
+			Allow from all
+			Options None
+    
+			AuthUserFile /etc/munin/munin-htpasswd
+			AuthName "Munin"
+			AuthType Basic
+			require valid-user
+		</Location>
+		
+		<IfModule mod_expires.c>
+			ExpiresActive On
+			ExpiresDefault M310
+		</IfModule>
+		
+        #   SSL Engine Switch:
+        #   Enable/Disable SSL for this virtual host.
+        SSLEngine on
+
+        #   A self-signed (snakeoil) certificate can be created by installing
+        #   the ssl-cert package. See
+        #   /usr/share/doc/apache2.2-common/README.Debian.gz for more info.
+        #   If both key and certificate are stored in the same file, only the
+        #   SSLCertificateFile directive is needed.
+        SSLCertificateFile    /etc/ssl/certs/ssl-cert-snakeoil.pem
+        SSLCertificateKeyFile /etc/ssl/private/ssl-cert-snakeoil.key
+</VirtualHost>
+EOF
+```
+
+`ln -s /etc/apache2/sites-available/munin.marvinlabs.com.vhost /etc/apache2/sites-enabled/munin.marvinlabs.com.vhost`
+
+`service munin-node restart && service apache2 restart`
+
+
 #### Monit
 
 `apt-get install -y monit && nano /etc/monit/monitrc`
@@ -427,8 +513,8 @@ EOF
 > ```
 > include /etc/monit/plugins-enabled/*
 > set mailserver localhost
-> set mail-format { from: monit@example.com }
-> set alert admin@example.com
+> set mail-format { from: monit@marvinlabs.com }
+> set alert admin@marvinlabs.com
 > 
 > set httpd port 2812 and
 > use address localhost
@@ -490,17 +576,6 @@ check process mysqld with pidfile /run/mysqld/mysqld.pid
   start program = "/etc/init.d/mysql start"
   stop program = "/etc/init.d/mysql stop"
   if failed host 127.0.0.1 port 3306 then restart
-EOF
-```
-
-```
-cat >> /etc/monit/conf.d/nginx.conf << EOF
-
-check process nginx with pidfile /run/nginx.pid
-  group web
-  start program = "/etc/init.d/nginx start"
-  stop program = "/etc/init.d/nginx stop"
-  if failed host localhost port 80 protocol http then restart
 EOF
 ```
 
@@ -644,18 +719,34 @@ EOF
 ```
 
 ```
-cat >> /etc/apache2/sites-available/monit.marvinlabs.com.vhost
+cat >> /etc/apache2/sites-available/monit.marvinlabs.com.vhost << EOF
 <VirtualHost *:80>
+        ServerName monit.marvinlabs.com
+
+        # HTTPS redirect
+        RewriteEngine   on
+        RewriteCond     %{HTTPS} !=on
+        RewriteRule     ^(.*)$ https://%{SERVER_NAME}$1 [L,R=301]
+</VirtualHost>
+
+<VirtualHost *:443>
         ServerName monit.marvinlabs.com
 
         ProxyPreserveHost On
         ProxyPass / http://localhost:2812/
         ProxyPassReverse / http://localhost:2812/
 
-        <Location />
-                Order deny,allow
-                Allow from all
-        </Location>
+        #   SSL Engine Switch:
+        #   Enable/Disable SSL for this virtual host.
+        SSLEngine on
+
+        #   A self-signed (snakeoil) certificate can be created by installing
+        #   the ssl-cert package. See
+        #   /usr/share/doc/apache2.2-common/README.Debian.gz for more info.
+        #   If both key and certificate are stored in the same file, only the
+        #   SSLCertificateFile directive is needed.
+        SSLCertificateFile    /etc/ssl/certs/ssl-cert-snakeoil.pem
+        SSLCertificateKeyFile /etc/ssl/private/ssl-cert-snakeoil.key
 </VirtualHost>
 EOF
 ```
@@ -664,13 +755,190 @@ EOF
 
 `service monit restart && service apache2 restart`
 
+#### ISP Config
+
+Can deactivate SpamAssassin as it gets loaded by amavisd
+
+`service spamassassin stop && insserv -rf spamassassin`
+
+Make sure you install Jailkit first. Then:
+
+`cd /tmp && wget http://www.ispconfig.org/downloads/ISPConfig-3-stable.tar.gz && tar xfz ISPConfig-3-stable.tar.gz && cd ispconfig3_install/install/ && php -q install.php`
+
+expert -> do not reconfigure anything already installed except apache 
+
+`cd /tmp && rm -r ispconfig3_install && rm ISPConfig-3-stable.tar.gz`
+
+#### PHPMyAdmin 
+
+`apt-get install -y phpmyadmin`
+
+```
+cat >> /etc/apache2/sites-available/phpmyadmin.marvinlabs.com.vhost << EOF
+<VirtualHost *:80>
+        ServerName phpmyadmin.marvinlabs.com
+        DocumentRoot /usr/share/phpmyadmin/
+
+        # HTTPS redirect
+        RewriteEngine   on
+        RewriteCond     %{HTTPS} !=on
+        RewriteRule     ^(.*)$ https://%{SERVER_NAME}$1 [L,R=301]
+</VirtualHost>
+
+<VirtualHost *:443>
+        ServerName phpmyadmin.marvinlabs.com
+        DocumentRoot /usr/share/phpmyadmin
+
+        <Directory /usr/share/phpmyadmin>
+                Options FollowSymLinks
+                DirectoryIndex index.php
+
+                <IfModule mod_php5.c>
+                        AddType application/x-httpd-php .php
+
+                        php_flag magic_quotes_gpc Off
+                        php_flag track_vars On
+                        php_flag register_globals Off
+                        php_value include_path .
+                </IfModule>
+        </Directory>
+
+        # Disallow web access to directories that don't need it
+        <Directory /usr/share/phpmyadmin/libraries>
+            Order Deny,Allow
+            Deny from All
+        </Directory>
+        <Directory /usr/share/phpmyadmin/setup/lib>
+            Order Deny,Allow
+            Deny from All
+        </Directory>
+
+        #   SSL Engine Switch:
+        #   Enable/Disable SSL for this virtual host.
+        SSLEngine on
+
+        #   A self-signed (snakeoil) certificate can be created by installing
+        #   the ssl-cert package. See
+        #   /usr/share/doc/apache2.2-common/README.Debian.gz for more info.
+        #   If both key and certificate are stored in the same file, only the
+        #   SSLCertificateFile directive is needed.
+        SSLCertificateFile    /etc/ssl/certs/ssl-cert-snakeoil.pem
+        SSLCertificateKeyFile /etc/ssl/private/ssl-cert-snakeoil.key
+</VirtualHost>
+EOF
+```
+
+`ln -s /etc/apache2/sites-available/phpmyadmin.marvinlabs.com.vhost /etc/apache2/sites-enabled/phpmyadmin.marvinlabs.com.vhost`
+
+`service apache2 restart`
+
+#### RoundCube 
+
+Create a remote user on ISPConfig
+
+> System > User Management > Remote Users > the Add new user
+
+- Server functions
+- Client functions
+- Mail user functions
+- Mail alias functions
+- Mail spamfilter user functions
+- Mail spamfilter policy functions
+- Mail fetchmail functions
+- Mail spamfilter whitelist functions
+- Mail spamfilter blacklist functions
+- Mail user filter functions
+
+`apt-get install -y roundcube roundcube-plugins roundcube-plugins-extra`
+
+Configure db? --> yes : this will create a MySQL database called roundcube with the MySQL user roundcube and the password you have chosen.
+
+`nano /etc/roundcube/main.inc.php`
+
+> ```
+> $rcmail_config['default_host'] = 'localhost';
+> ```
+
+`cd /tmp && git clone https://github.com/w2c/ispconfig3_roundcube.git && cd /tmp/ispconfig3_roundcube/ && mv ispconfig3_* /var/lib/roundcube/plugins && cd /var/lib/roundcube/plugins && mv ispconfig3_account/config/config.inc.php.dist ispconfig3_account/config/config.inc.php && nano /var/lib/roundcube/plugins/ispconfig3_account/config/config.inc.php`
+
+Set the user/password as the remote user/password created in ISPConfig. And also the ISPconfig URL.
+
+`nano /etc/roundcube/main.inc.php`
+
+> ```
+> # enable the jquerui plugin plus the ISPConfig 3 plugins
+> $rcmail_config['plugins'] = array("jqueryui", "ispconfig3_account", "ispconfig3_autoreply", "ispconfig3_pass", "ispconfig3_spam", "ispconfig3_fetchmail", "ispconfig3_filter");
+> $rcmail_config['skin'] = 'classic';
+> ```
+
+```
+cat >> /etc/apache2/sites-available/webmail.marvinlabs.com.vhost << EOF
+<VirtualHost *:80>
+        ServerName webmail.marvinlabs.com
+        DocumentRoot /var/lib/roundcube/
+
+        # HTTPS redirect
+        RewriteEngine   on
+        RewriteCond     %{HTTPS} !=on
+        RewriteRule     ^(.*)$ https://%{SERVER_NAME}$1 [L,R=301]
+</VirtualHost>
+
+<VirtualHost *:443>
+        ServerName webmail.marvinlabs.com
+        DocumentRoot /var/lib/roundcube/
+
+        <Directory /var/lib/roundcube/>
+                Options FollowSymLinks
+                DirectoryIndex index.php
+
+                <IfModule mod_php5.c>
+                        AddType application/x-httpd-php .php
+
+                        php_flag magic_quotes_gpc Off
+                        php_flag track_vars On
+                        php_flag register_globals Off
+                        php_value include_path .
+                </IfModule>
+        </Directory>
+
+        #   SSL Engine Switch:
+        #   Enable/Disable SSL for this virtual host.
+        SSLEngine on
+
+        #   A self-signed (snakeoil) certificate can be created by installing
+        #   the ssl-cert package. See
+        #   /usr/share/doc/apache2.2-common/README.Debian.gz for more info.
+        #   If both key and certificate are stored in the same file, only the
+        #   SSLCertificateFile directive is needed.
+        SSLCertificateFile    /etc/ssl/certs/ssl-cert-snakeoil.pem
+        SSLCertificateKeyFile /etc/ssl/private/ssl-cert-snakeoil.key
+</VirtualHost>
+EOF
+```
+
+`ln -s /etc/apache2/sites-available/webmail.marvinlabs.com.vhost /etc/apache2/sites-enabled/webmail.marvinlabs.com.vhost`
+
+`service apache2 restart`
+
+#### Composer
+
+`cd /tmp && curl -sS https://getcomposer.org/installer | php && mv composer.phar /usr/local/bin/composer && composer --info`
+
+#### WP-CLI 
+
+`cd /tmp && curl -O https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar && mv wp-cli.phar /usr/local/bin/wp && chmod +x /usr/local/bin/wp && wp --info`
+
 #### Add user with ssh keys
 
 ```
 adduser theuser
 usermod -a -G sudo theuser
 su theuser
-
+mkdir .ssh
+nano .ssh/authorized_keys
+chmod 700 .ssh
+chmod 600 .ssh/authorized_keys
+exit
 ```
 
 #### Remove root access from SSH
